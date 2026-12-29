@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101d38">
+  <title>LR MUSIC | Área do Aluno</title>
+  <style>
+    :root { --navy:#101d38; --navy2:#1b2d50; --gold:#d5b15d; --paper:#f5f6fa; --ink:#172033; --muted:#667085; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--paper); color:var(--ink); }
+    header { background:var(--navy); color:white; padding:22px 18px; border-bottom:4px solid var(--gold); }
+    .head { max-width:960px; margin:auto; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+    .brand { font-weight:800; letter-spacing:2px; font-size:24px; color:var(--gold); }
+    .tag { color:#e9edf5; font-size:12px; margin-top:5px; }
+    main { max-width:960px; margin:28px auto; padding:0 16px 40px; }
+    .panel { background:white; border-radius:16px; padding:24px; box-shadow:0 8px 28px #101d3810; margin-bottom:18px; }
+    h1,h2,h3 { margin-top:0; }
+    h1 { font-size:25px; }
+    h2 { font-size:19px; }
+    p { line-height:1.5; }
+    label { display:block; font-weight:700; margin:14px 0 7px; }
+    input { width:100%; padding:13px; border:1px solid #cbd2df; border-radius:9px; font-size:16px; }
+    button { border:0; border-radius:9px; padding:12px 16px; font-weight:700; cursor:pointer; }
+    .primary { background:var(--gold); color:#172033; width:100%; margin-top:18px; }
+    .secondary { background:var(--navy2); color:white; }
+    .quiet { background:#edf0f5; color:var(--navy); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+    .tile { border:1px solid #e3e7ef; border-radius:12px; padding:17px; background:#fff; }
+    .tile strong { display:block; margin-bottom:8px; }
+    .muted { color:var(--muted); font-size:14px; }
+    .notice { padding:12px 14px; border-radius:9px; background:#fff7e5; color:#694d12; font-size:14px; line-height:1.45; }
+    .error { background:#fff0f0; color:#9b2525; }
+    .success { background:#edf9f0; color:#216638; }
+    .hidden { display:none !important; }
+    a { color:#203e70; overflow-wrap:anywhere; }
+    footer { text-align:center; color:var(--muted); padding:20px; font-size:12px; }
+    @media(max-width:520px) { .panel { padding:19px; } .brand { font-size:21px; } }
+  </style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div>
+      <div class="brand">LR MUSIC</div>
+      <div class="tag">ÁREA DO ALUNO</div>
+    </div>
+    <div style="color:var(--gold);font-size:12px;font-weight:bold">APRENDER • PRATICAR • EVOLUIR</div>
+  </div>
+</header>
+
+<main>
+  <section id="loginPanel" class="panel">
+    <h1>Bem-vindo(a) à LR MUSIC</h1>
+    <p class="muted">Entre com o e-mail e a senha fornecidos pela escola.</p>
+    <div id="message" class="notice hidden" role="status"></div>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" placeholder="seuemail@exemplo.com">
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+    <button id="loginBtn" class="primary">Entrar</button>
+    <p style="text-align:center"><a href="#" id="resetLink">Esqueci minha senha</a></p>
+  </section>
+
+  <section id="studentPanel" class="hidden">
+    <div class="panel">
+      <h1 id="welcome">Olá!</h1>
+      <p id="studentInstrument" class="muted"></p>
+      <div class="actions">
+        <button class="secondary" id="apostilasBtn">Minhas apostilas</button>
+        <button class="secondary" id="scheduleBtn">Meu horário</button>
+        <button class="quiet" id="logoutBtn">Sair</button>
+      </div>
+      <div id="studentMessage" class="notice hidden" role="status"></div>
+    </div>
+    <section id="apostilasSection" class="panel hidden">
+      <h2>Minhas apostilas</h2>
+      <p class="muted">Materiais disponíveis para o seu instrumento.</p>
+      <div id="apostilasList" class="grid"></div>
+    </section>
+    <section id="scheduleSection" class="panel hidden">
+      <h2>Meu horário</h2>
+      <div id="scheduleContent"></div>
+    </section>
+  </section>
+</main>
+
+<footer>LR MUSIC • Área do Aluno</footer>
+
+<script type="module">
+  /*
+    CONFIGURAÇÃO:
+    1. No Firebase Console, abra Projeto LR-music > Configurações do projeto > Seus apps.
+    2. Copie a configuração do app WEB e substitua os valores abaixo.
+    3. Não coloque senhas de alunos neste arquivo.
+  */
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+    sendPasswordResetEmail, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, collection, getDocs, query, where
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "COLOQUE_AQUI_A_API_KEY",
+    authDomain: "COLOQUE_AQUI.firebaseapp.com",
+    projectId: "COLOQUE_AQUI",
+    storageBucket: "COLOQUE_AQUI.appspot.com",
+    messagingSenderId: "COLOQUE_AQUI",
+    appId: "COLOQUE_AQUI"
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const loginPanel = $("loginPanel");
+  const studentPanel = $("studentPanel");
+  const message = $("message");
+  const studentMessage = $("studentMessage");
+  let auth, db, currentStudent = null;
+
+  function showMessage(element, text, type = "") {
+    element.textContent = text;
+    element.className = "notice" + (type ? " " + type : "");
+    element.classList.remove("hidden");
+  }
+  function hideMessage(element) { element.classList.add("hidden"); }
+
+  function configIsReady() {
+    return firebaseConfig.apiKey !== "COLOQUE_AQUI_A_API_KEY" &&
+      firebaseConfig.projectId !== "COLOQUE_AQUI";
+  }
+
+  if (!configIsReady()) {
+    showMessage(message, "O arquivo está pronto, mas ainda falta conectar a configuração do Firebase. Peça ao responsável pela LR MUSIC para fazer essa etapa no console do Firebase.", "");
+  } else {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+
+    $("loginBtn").addEventListener("click", async () => {
+      hideMessage(message);
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) return showMessage(message, "Digite seu e-mail e sua senha.", "error");
+      $("loginBtn").disabled = true;
+      $("loginBtn").textContent = "Entrando...";
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (e) {
+        showMessage(message, "Não foi possível entrar. Confira os dados ou peça ajuda ao responsável pela escola.", "error");
+      } finally {
+        $("loginBtn").disabled = false;
+        $("loginBtn").textContent = "Entrar";
+      }
+    });
+
+    $("resetLink").addEventListener("click", async (event) => {
+      event.preventDefault();
+      const email = $("email").value.trim();
+      if (!email) return showMessage(message, "Digite seu e-mail no campo acima e toque novamente em “Esqueci minha senha”.", "error");
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showMessage(message, "Se esse e-mail estiver cadastrado, você receberá as instruções de recuperação.", "success");
+      } catch {
+        showMessage(message, "Não foi possível solicitar a recuperação. Peça ajuda ao responsável.", "error");
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => signOut(auth));
+    $("apostilasBtn").addEventListener("click", () => {
+      $("apostilasSection").classList.remove("hidden");
+      $("scheduleSection").classList.add("hidden");
+      loadApostilas();
+    });
+    $("scheduleBtn").addEventListener("click", () => {
+      $("scheduleSection").classList.remove("hidden");
+      $("apostilasSection").classList.add("hidden");
+      loadSchedule();
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      hideMessage(message);
+      if (!user) {
+        currentStudent = null;
+        loginPanel.classList.remove("hidden");
+        studentPanel.classList.add("hidden");
+        return;
+      }
+      try {
+        // O documento Alunos precisa ter o UID do Firebase como ID.
+        const studentSnap = await getDoc(doc(db, "Alunos", user.uid));
+        if (!studentSnap.exists()) {
+          await signOut(auth);
+          showMessage(message, "A conta entrou, mas ainda não foi vinculada ao cadastro de aluno. O responsável precisa configurar o cadastro.", "error");
+          return;
+        }
+        currentStudent = { uid: user.uid, ...studentSnap.data() };
+        $("welcome").textContent = "Olá, " + (currentStudent.nome || "aluno(a)") + "!";
+        $("studentInstrument").textContent = "Instrumento: " + (currentStudent.instrumento || "A definir");
+        loginPanel.classList.add("hidden");
+        studentPanel.classList.remove("hidden");
+        $("apostilasSection").classList.add("hidden");
+        $("scheduleSection").classList.add("hidden");
+      } catch (e) {
+        await signOut(auth);
+        showMessage(message, "Não foi possível carregar seu cadastro. O responsável precisa conferir as permissões do Firebase.", "error");
+      }
+    });
+  }
+
+  async function loadApostilas() {
+    const list = $("apostilasList");
+    list.innerHTML = "<p class='muted'>Carregando...</p>";
+    try {
+      const instrument = currentStudent?.instrumento;
+      if (!instrument) throw new Error("instrumento");
+      const q = query(collection(db, "Apostilas"), where("instrumento", "==", instrument));
+      const snap = await getDocs(q);
+      list.innerHTML = "";
+      if (snap.empty) {
+        list.innerHTML = "<p class='muted'>Ainda não há apostilas cadastradas para este instrumento.</p>";
+        return;
+      }
+      snap.forEach((item) => {
+        const data = item.data();
+        const card = document.createElement("div");
+        card.className = "tile";
+        const title = document.createElement("strong");
+        title.textContent = data.titulo || "Apostila";
+        const link = document.createElement("a");
+        link.href = data.arquivoUrl || "#";
+        link.textContent = "Abrir apostila";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        if (!data.arquivoUrl) link.removeAttribute("href");
+        card.append(title, link);
+        list.appendChild(card);
+      });
+    } catch {
+      list.innerHTML = "<p class='muted'>Não foi possível carregar as apostilas. Confira o cadastro e as permissões do Firebase.</p>";
+    }
+  }
+
+  async function loadSchedule() {
+    const content = $("scheduleContent");
+    content.textContent = "Carregando...";
+    try {
+      // O documento Horarios também precisa usar o UID como ID.
+      const snap = await getDoc(doc(db, "Horarios", currentStudent.uid));
+      if (!snap.exists()) {
+        content.textContent = "Seu horário ainda não foi cadastrado. Consulte o responsável pela LR MUSIC.";
+        return;
+      }
+      const data = snap.data();
+      const box = document.createElement("div");
+      box.className = "tile";
+      const fields = [
+        ["Dia", data.dia],
+        ["Horário", data.horario],
+        ["Instrumento", data.instrumento],
+        ["Professor", data.professor || "Luiz"]
+      ];
+      fields.forEach(([label, value]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        p.append(strong, document.createTextNode(value || "A definir"));
+        box.appendChild(p);
+      });
+      content.replaceChildren(box);
+    } catch {
+      content.textContent = "Não foi possível carregar seu horário. Peça ao responsável para conferir as permissões.";
+    }
+  }
+</script>
+</body>
+</html>
