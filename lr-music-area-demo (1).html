@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LR MUSIC | Área do Aluno</title>
+<style>
+:root{--navy:#101b35;--navy2:#182746;--gold:#d7ad55;--bg:#f3f5f8;--ink:#182238;--muted:#687386}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:white;padding:24px 18px 30px;border-bottom:4px solid var(--gold)}
+.wrap{max-width:900px;margin:auto} .brand{font-size:27px;font-weight:800;letter-spacing:2px}.brand span{color:var(--gold)}
+header p{margin:7px 0 0;color:#d9dfeb;font-size:14px}
+main{max-width:900px;margin:-14px auto 40px;padding:0 16px}
+.panel{background:white;border-radius:16px;padding:20px;box-shadow:0 8px 28px #17233b12;margin-bottom:16px}
+h1{font-size:21px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px}
+.tile{border:1px solid #e5e8ee;border-radius:12px;padding:17px;background:#fff}
+.tile b{display:block;margin:8px 0 5px}.ico{font-size:25px;color:#a77b27}
+input,button{font:inherit;width:100%;padding:12px;border-radius:9px;border:1px solid #cbd2dd;margin-top:8px}
+button{background:var(--navy);color:white;border:0;font-weight:700;cursor:pointer}
+button.gold{background:var(--gold);color:#182238}.hidden{display:none}.notice{background:#fff8e8;border:1px solid #ecd9a9;padding:12px;border-radius:10px;font-size:13px;line-height:1.45}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">LR <span>MUSIC</span></div><p>Área do Aluno · Aprenda música no seu ritmo</p></div></header>
+<main>
+<section class="panel" id="login">
+<h1>Bem-vindo à Área do Aluno</h1><p class="muted">Entre com os dados fornecidos pela escola.</p>
+<label for="email">E-mail</label><input id="email" type="email" placeholder="seuemail@exemplo.com">
+<label for="password">Senha</label><input id="password" type="password" placeholder="Sua senha">
+<button onclick="demoLogin()">Entrar</button>
+<p class="muted" id="loginMsg">Demonstração visual — o login real ainda precisa ser conectado ao Firebase.</p>
+</section>
+<section class="panel hidden" id="area">
+<h1 id="hello">Olá!</h1><p class="muted">Aqui ficam seus materiais e informações de aula.</p>
+<div class="grid">
+<div class="tile"><div class="ico">♫</div><b>Minhas apostilas</b><span class="muted">Acesse os materiais disponibilizados pela escola.</span></div>
+<div class="tile"><div class="ico">▦</div><b>Meu horário</b><span class="muted">Consulte o dia e horário da sua aula.</span></div>
+<div class="tile"><div class="ico">♙</div><b>Meu perfil</b><span class="muted">Confira seus dados cadastrados.</span></div>
+</div>
+<button class="gold" onclick="logout()">Sair</button>
+</section>
+<section class="panel">
+<h2>Área administrativa</h2>
+<p class="muted">O painel do responsável será conectado com permissões protegidas para cadastrar alunos, apostilas e horários.</p>
+<div class="notice">Esta primeira tela é um modelo visual. Não cadastre dados reais de alunos aqui: ainda não há autenticação nem banco de dados conectados.</div>
+</section>
+</main>
+<footer>LR MUSIC · Educação musical</footer>
+<script>
+function demoLogin(){
+ const e=document.getElementById('email').value.trim();
+ if(!e){document.getElementById('loginMsg').textContent='Digite um e-mail para visualizar a demonstração.';return}
+ document.getElementById('hello').textContent='Olá!';
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('area').classList.remove('hidden');
+}
+function logout(){document.getElementById('area').classList.add('hidden');document.getElementById('login').classList.remove('hidden');}
+</script>
+</body></html>
