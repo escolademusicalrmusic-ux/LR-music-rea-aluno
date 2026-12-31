@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Área do Aluno | LR MUSIC</title>
+  <style>
+    :root { --navy:#101b35; --navy2:#172746; --gold:#d8b45b; --bg:#f3f5f9; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:var(--bg); color:#182238; }
+    header { background:var(--navy); color:white; padding:22px 18px; text-align:center; border-bottom:4px solid var(--gold); }
+    header h1 { margin:0; letter-spacing:2px; font-size:26px; }
+    header p { margin:7px 0 0; color:#e8d49d; }
+    main { width:min(720px,92%); margin:28px auto; }
+    .card { background:white; padding:22px; border-radius:14px; box-shadow:0 5px 20px #14213b12; margin-bottom:18px; }
+    h2 { margin-top:0; color:var(--navy); }
+    input, button { width:100%; padding:13px; margin:7px 0; border-radius:8px; font-size:16px; }
+    input { border:1px solid #cbd2df; }
+    button { border:0; background:var(--navy); color:white; font-weight:bold; cursor:pointer; }
+    button.secondary { background:#e9edf4; color:var(--navy); }
+    .gold { color:#9b7622; }
+    .item { border:1px solid #e1e5ed; padding:13px; border-radius:9px; margin:9px 0; }
+    a { color:#174e9b; font-weight:bold; }
+    .muted { color:#667085; font-size:14px; }
+    #app { display:none; }
+    #status { min-height:20px; color:#9b3b27; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>LR MUSIC</h1>
+  <p>Área do Aluno</p>
+</header>
+<main>
+  <section class="card" id="login">
+    <h2>Acesse sua conta</h2>
+    <p class="muted">Entre com o e-mail e a senha cadastrados pela escola.</p>
+    <input id="email" type="email" placeholder="Seu e-mail" autocomplete="username">
+    <input id="password" type="password" placeholder="Sua senha" autocomplete="current-password">
+    <button id="loginBtn">Entrar</button>
+    <button class="secondary" id="resetBtn">Esqueci minha senha</button>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section id="app">
+    <section class="card">
+      <h2>Olá, <span id="studentName">aluno(a)</span>!</h2>
+      <p>Bem-vindo(a) à sua área de estudos.</p>
+      <button class="secondary" id="logoutBtn">Sair da conta</button>
+    </section>
+    <section class="card">
+      <h2>Meu horário</h2>
+      <div id="schedule" class="muted">Carregando seu horário...</div>
+    </section>
+    <section class="card">
+      <h2>Minhas apostilas</h2>
+      <div id="apostilas" class="muted">Carregando apostilas...</div>
+    </section>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAHySaq_l94UH0QY_25NoebrUrffdmqcSI",
+    authDomain: "lr-music.firebaseapp.com",
+    projectId: "lr-music",
+    storageBucket: "lr-music.firebasestorage.app",
+    messagingSenderId: "5025418180",
+    appId: "1:5025418180:web:0a0c5193170a8db808b291",
+    measurementId: "G-7434WY6RT1"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const $ = id => document.getElementById(id);
+
+  $("loginBtn").addEventListener("click", async () => {
+    $("status").textContent = "Entrando...";
+    try {
+      await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value);
+      $("status").textContent = "";
+    } catch (e) {
+      $("status").textContent = "Não foi possível entrar. Confira o e-mail e a senha.";
+    }
+  });
+
+  $("resetBtn").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    if (!email) { $("status").textContent = "Digite seu e-mail primeiro."; return; }
+    try {
+      await auth.sendPasswordResetEmail(email);
+      $("status").textContent = "Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.";
+    } catch (e) {
+      $("status").textContent = "Não foi possível solicitar a redefinição. Confira o e-mail.";
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", () => auth.signOut());
+
+  auth.onAuthStateChanged(async user => {
+    if (!user) {
+      $("login").style.display = "block";
+      $("app").style.display = "none";
+      return;
+    }
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    $("studentName").textContent = "aluno(a)";
+    $("schedule").textContent = "Nenhum horário cadastrado.";
+    $("apostilas").textContent = "Nenhuma apostila cadastrada.";
+
+    try {
+      const studentDoc = await db.collection("Alunos").doc(user.uid).get();
+      if (studentDoc.exists) {
+        const data = studentDoc.data();
+        $("studentName").textContent = data.nome || data.name || "aluno(a)";
+      }
+    } catch (e) {
+      $("studentName").textContent = "aluno(a)";
+    }
+
+    try {
+      const scheduleDoc = await db.collection("Horarios").doc(user.uid).get();
+      if (scheduleDoc.exists) {
+        const d = scheduleDoc.data();
+        $("schedule").innerHTML = "";
+        ["dia", "horario", "instrumento", "professor"].forEach(key => {
+          if (d[key]) {
+            const line = document.createElement("p");
+            line.className = "item";
+            line.textContent = key.charAt(0).toUpperCase() + key.slice(1) + ": " + d[key];
+            $("schedule").appendChild(line);
+          }
+        });
+      }
+    } catch (e) {
+      $("schedule").textContent = "Não foi possível carregar seu horário.";
+    }
+
+    try {
+      const snap = await db.collection("Apostilas").get();
+      $("apostilas").innerHTML = "";
+      snap.forEach(doc => {
+        const d = doc.data();
+        const url = d.url || d.link || d.pdfUrl || d.arquivoUrl;
+        if (!url) return;
+        const item = document.createElement("div");
+        item.className = "item";
+        const name = document.createElement("strong");
+        name.textContent = d.nome || d.titulo || d.instrumento || doc.id;
+        item.appendChild(name);
+        item.appendChild(document.createElement("br"));
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Abrir apostila";
+        item.appendChild(a);
+        $("apostilas").appendChild(item);
+      });
+      if (!$("apostilas").children.length) $("apostilas").textContent = "Nenhuma apostila com link foi encontrada.";
+    } catch (e) {
+      $("apostilas").textContent = "Não foi possível carregar as apostilas.";
+    }
+  });
+</script>
+</body>
+</html>
